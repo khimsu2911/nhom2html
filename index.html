@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Giả lập Điều phối Hàng đợi Đa cấp (Nhóm 2 - CNTT 19-10)</title>
+    <style>
+        :root {
+            --primary-color: #007bff;
+            --secondary-color: #6c757d;
+            --bg-color: #f4f7f6;
+            --text-color: #333;
+            --sys-queue-color: #d1ecf1;
+            --user-queue-color: #fff3cd;
+            --p1-color: #007bff; /* Blue */
+            --p2-color: #28a745; /* Green */
+            --p3-color: #dc3545; /* Red */
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: var(--text-color);
+            background-color: var(--bg-color);
+            margin: 0;
+            padding: 0;
+        }
+
+        /* Layout */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header, section, footer {
+            background: #fff;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+
+        /* Header & Navigation */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 3px solid var(--primary-color);
+        }
+
+        .logo-area {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .logo-area img {
+            height: 50px;
+        }
+
+        .project-title {
+            margin: 0;
+            font-size: 1.2em;
+            color: var(--primary-color);
+        }
+
+        nav ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            display: flex;
+            gap: 15px;
+        }
+
+        nav a {
+            text-decoration: none;
+            color: var(--secondary-color);
+            font-weight: bold;
+            transition: color 0.3s;
+        }
+
+        nav a:hover {
+            color: var(--primary-color);
+        }
+
+        /* Báo cáo Section */
+        h1, h2, h3 {
+            color: #2c3e50;
+        }
+
+        h1 { border-bottom: 2px solid #eee; padding-bottom: 10px; }
+        
+        .report-meta {
+            font-style: italic;
+            color: #7f8c8d;
+            margin-bottom: 20px;
+        }
+
+        .highlight-box {
+            background-color: #e9ecef;
+            padding: 15px;
+            border-left: 5px solid var(--primary-color);
+            margin: 10px 0;
+            border-radius: 4px;
+        }
+
+        /* Giả lập Section */
+        #simulator {
+            border: 2px solid var(--primary-color);
+        }
+
+        .sim-controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #eee;
+        }
+
+        button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.3s;
+        }
+
+        button#btnRun { background-color: var(--primary-color); color: white; }
+        button#btnRun:hover { background-color: #0056b3; }
+        button#btnReset { background-color: var(--secondary-color); color: white; }
+        button#btnReset:hover { background-color: #545b62; }
+
+        /* Input Table */
+        .process-input-area {
+            margin-bottom: 20px;
+        }
+
+        table.input-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+            font-size: 0.9em;
+        }
+
+        table.input-table th, table.input-table td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: center;
+        }
+
+        table.input-table th { background-color: #f8f9fa; }
+
+        .priority-sys { color: #0c5460; font-weight: bold; }
+        .priority-user { color: #856404; }
+
+        /* Gantt Chart */
+        .gantt-container {
+            margin-top: 20px;
+            overflow-x: auto; /* Cho phép cuộn ngang */
+        }
+
+        #ganttChart {
+            display: flex;
+            border: 1px solid #ccc;
+            height: 60px;
+            border-radius: 4px;
+            background: #fff;
+            min-width: 600px; /* Đảm bảo không bị quá nhỏ */
+        }
+
+        .gantt-block {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 0.8em;
+            position: relative;
+            border-right: 1px solid rgba(255,255,255,0.3);
+        }
+
+        .gantt-block:last-child { border-right: none; }
+
+        /* Màu tiến trình */
+        .p-1 { background-color: var(--p1-color); }
+        .p-2 { background-color: var(--p2-color); }
+        .p-3 { background-color: var(--p3-color); }
+
+        /* Time labels */
+        .time-label {
+            position: absolute;
+            bottom: -20px;
+            color: #666;
+            font-size: 0.75em;
+        }
+        .time-start { left: 2px; }
+        .time-end { right: 2px; }
+
+        /* Output Metrics */
+        .metrics-area {
+            margin-top: 20px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .metric-card {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 6px;
+            border: 1px solid #eee;
+        }
+
+        /* Footer */
+        footer {
+            text-align: center;
+            color: var(--secondary-color);
+            font-size: 0.9em;
+            border-top: 1px solid #eee;
+        }
+
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <div class="logo-area">
+            <img src="https://dainam.edu.vn/images/logo.png" alt="Logo Đại Nam">
+            <div>
+                <p class="project-title">Kiến trúc và Hệ điều hành Máy tính</p>
+                <p style="margin:0; font-size:0.8em; color:#666;">Báo cáo Học phần - Nhóm 2</p>
+            </div>
+        </div>
+        <nav>
+            <ul>
+                <li><a href="#report">Báo cáo</a></li>
+                <li><a href="#simulator">Giả lập</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <section id="report">
+        <h1>Báo cáo: Mô phỏng Thuật toán Điều phối Đa cấp (Multilevel Queue)</h1>
+        <p class="report-meta">Giảng viên hướng dẫn: ThS. Đỗ Thị Huyền | Năm 2025</p>
+
+        <h2>1. Giới thiệu đề tài</h2>
+        <p>Đề tài tập trung vào việc mô phỏng cơ chế điều phối CPU trong hệ điều hành sử dụng thuật toán <strong>Hàng đợi Đa cấp (Multilevel Queue Scheduling)</strong>. Đây là thuật toán phân chia các tiến trình thành nhiều hàng đợi riêng biệt dựa trên mức độ ưu tiên (ví dụ: tiến trình hệ thống và tiến trình người dùng).</p>
+
+        <div class="highlight-box">
+            <strong>Cơ chế cốt lõi:</strong> CPU luôn ưu tiên xử lý các tiến trình trong hàng đợi có độ ưu tiên cao nhất. Chỉ khi hàng đợi ưu tiên cao <strong>rỗng</strong>, CPU mới chuyển sang xử lý hàng đợi thấp hơn. Cơ chế này hỗ trợ <strong>Cướp quyền (Preemption)</strong>.
+        </div>
+
+        <h2>2. Cấu trúc Hệ thống Mô phỏng</h2>
+        <ul>
+            <li><strong>Hàng đợi 1 (Ưu tiên Cao):</strong> Dành cho tiến trình Hệ thống (System). Sử dụng thuật toán <strong>Round Robin (RR)</strong> với Quantum $q=2$.</li>
+            <li><strong>Hàng đợi 2 (Ưu tiên Thấp):</strong> Dành cho tiến trình Người dùng (User). Sử dụng thuật toán <strong>First Come First Served (FCFS)</strong>.</li>
+        </ul>
+
+        <h2>3. Kết quả thực nghiệm và Đánh giá</h2>
+        <p>Dựa trên kịch bản demo (xem phần Giả lập), hệ thống đã chứng minh được tính đúng đắn của cơ chế ưu tiên và cướp quyền.</p>
+        
+        <h3>Ưu điểm:</h3>
+        <ul>
+            <li>Đảm bảo các tác vụ hệ thống quan trọng luôn được phản hồi nhanh nhất.</li>
+            <li>Mô hình hóa trực quan giúp người dùng dễ hiểu nguyên lý.</li>
+        </ul>
+
+        <h3>Hạn chế (Starvation):</h3>
+        <p>Hạn chế lớn nhất của mô hình này (như đã nêu trong Hình 15 và Mục 3.2.3 của báo cáo) là hiện tượng <strong>Đói tiến trình (Starvation)</strong>. Nếu các tiến trình hệ thống đến liên tục, các tiến trình người dùng sẽ "bị bỏ đói" vô thời hạn.</p>
+    </section>
+
+    <section id="simulator">
+        <h2>Bộ Giả lập Điều phối CPU (Demo C++)</h2>
+        <p>Phần này mô phỏng lại chính xác kịch bản được cài đặt trong file <code>main()</code> của mã nguồn C++ bạn đã gửi.</p>
+
+        <div class="sim-controls">
+            <button id="btnRun">Chạy Giả lập</button>
+            <button id="btnReset">Đặt lại</button>
+        </div>
+
+        <div class="process-input-area">
+            <h3>Dữ liệu đầu vào (Kịch bản Demo)</h3>
+            <p>Thuật toán: Multilevel Queue (SYS: RR q=2 | USER: FCFS)</p>
+            <table class="input-table">
+                <thead>
+                    <tr>
+                        <th>Mã P</th>
+                        <th>Thời điểm đến</th>
+                        <th>Burst Time</th>
+                        <th>Mức ưu tiên</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>P1</strong> (Blue)</td>
+                        <td>0</td>
+                        <td>4</td>
+                        <td class="priority-sys">0: Hệ thống (Cao)</td>
+                    </tr>
+                    <tr>
+                        <td><strong>P2</strong> (Green)</td>
+                        <td>1</td>
+                        <td>3</td>
+                        <td class="priority-user">1: Người dùng (Thấp)</td>
+                    </tr>
+                    <tr>
+                        <td><strong>P3</strong> (Red)</td>
+                        <td>5</td>
+                        <td>2</td>
+                        <td class="priority-sys">0: Hệ thống (Cao)</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="gantt-area">
+            <h3>Kết quả: Biểu đồ Gantt (Gantt Chart)</h3>
+            <div class="gantt-container">
+                <div id="ganttChart">
+                    <div style="width:100%; display:flex; align-items:center; justify-content:center; color:#999; font-style:italic;">Nhấn 'Chạy Giả lập' để xem kết quả</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="metrics-area" id="metricsArea" style="display:none;">
+            <div class="metric-card">
+                <h4>Thời gian chờ trung bình (Avg Waiting Time)</h4>
+                <p id="avgWaitingTime" style="font-size: 1.5em; font-weight: bold; color: var(--primary-color);">0.00</p>
+            </div>
+            <div class="metric-card">
+                <h4>Thời gian hoàn thành trung bình (Avg Turnaround Time)</h4>
+                <p id="avgTurnaroundTime" style="font-size: 1.5em; font-weight: bold; color: var(--p2-color);">0.00</p>
+            </div>
+        </div>
+
+    </section>
+
+    <footer>
+        <p>© 2025 - Báo cáo Học phần Kiến trúc & HĐH - Nhóm 2 - Lớp CNTT 19-10</p>
+        <p>Hà Xuân Đức | Nguyễn Đức Khiêm | Nguyễn Văn Quân</p>
+    </footer>
+</div>
+
+<script>
+    // --- JAVASCRIPT ENGINE (MÔ PHỎNG LẠI CODE C++) ---
+
+    // 1. Dữ liệu đầu vào (Y hệt file C++)
+    const initialProcesses = [
+        { id: 1, arrival: 0, burst: 4, priority: 0, colorClass: 'p-1' }, // P1: SYS, q=2
+        { id: 2, arrival: 1, burst: 3, priority: 1, colorClass: 'p-2' }, // P2: USER, FCFS
+        { id: 3, arrival: 5, burst: 2, priority: 0, colorClass: 'p-3' }  // P3: SYS, q=2
+    ];
+
+    const quantum = 2; // Quantum cho System Queue
+
+    // Cấu trúc lưu log Gantt (y hệt C++)
+    let ganttLog = []; // {pid, start, end, colorClass}
+
+    // 2. Hàm giả lập
+    function runSimulation() {
+        // Khởi tạo lại trạng thái
+        ganttLog = [];
+        const processes = initialProcesses.map(p => ({ ...p, remaining: p.burst, completedTime: 0, waitingTime: 0 }));
+        
+        let currentTime = 0;
+        let completed = 0;
+        const n = processes.length;
+        
+        let systemQueue = []; // Queue<Process*>
+        let userQueue = [];   // Queue<Process*>
+        
+        let q_count = 0; // Đếm bước chạy cho RR
+
+        // Vòng lặp chính (y hệt C++)
+        while (completed < n) {
+            
+            // 2a. Kiểm tra tiến trình mới đến (y hệt C++)
+            for (let p of processes) {
+                if (p.arrival === currentTime && p.remaining > 0) {
+                    if (p.priority === 0) systemQueue.push(p);
+                    else userQueue.push(p);
+                }
+            }
+
+            let currentP = null;
+
+            // 2b. Lựa chọn tiến trình theo độ ưu tiên (y hệt C++)
+
+            // Ưu tiên 1: Hàng đợi hệ thống
+            if (systemQueue.length > 0) {
+                currentP = systemQueue[0]; // front()
+
+                // Xử lý logic RR
+                currentP.remaining--;
+                
+                // Ghi log Gantt (y hệt C++)
+                if (ganttLog.length > 0 && 
+                    ganttLog[ganttLog.length - 1].pid === currentP.id && 
+                    ganttLog[ganttLog.length - 1].end === currentTime) {
+                    ganttLog[ganttLog.length - 1].end++;
+                } else {
+                    ganttLog.push({ 
+                        pid: currentP.id, 
+                        start: currentTime, 
+                        end: currentTime + 1,
+                        colorClass: currentP.colorClass
+                    });
+                }
+
+                currentTime++;
+                q_count++;
+
+                // Kiểm tra hết quantum hoặc hết burst (y hệt C++)
+                if (currentP.remaining === 0) {
+                    currentP.completedTime = currentTime;
+                    systemQueue.shift(); // pop()
+                    completed++;
+                    q_count = 0;
+                } else if (q_count === quantum) {
+                    systemQueue.shift(); // pop()
+                    systemQueue.push(currentP); // push(back)
+                    q_count = 0;
+                }
+                // Trong code C++ có 'continue' ở đây, trong JS dùng 'if-else'
+            } 
+            
+            // Ưu tiên 2: Hàng đợi người dùng (y hệt C++)
+            else if (userQueue.length > 0) {
+                currentP = userQueue[0]; // front()
+
+                currentP.remaining--;
+
+                // Ghi log Gantt (y hệt C++)
+                if (ganttLog.length > 0 && 
+                    ganttLog[ganttLog.length - 1].pid === currentP.id && 
+                    ganttLog[ganttLog.length - 1].end === currentTime) {
+                    ganttLog[ganttLog.length - 1].end++;
+                } else {
+                    ganttLog.push({ 
+                        pid: currentP.id, 
+                        start: currentTime, 
+                        end: currentTime + 1,
+                        colorClass: currentP.colorClass
+                    });
+                }
+
+                currentTime++;
+
+                if (currentP.remaining === 0) {
+                    currentP.completedTime = currentTime;
+                    userQueue.shift(); // pop()
+                    completed++;
+                }
+            } 
+            
+            // CPU nghỉ (y hệt C++)
+            else {
+                currentTime++;
+            }
+
+            // Tránh vòng lặp vô tận nếu có lỗi logic
+            if (currentTime > 100) break; 
+        }
+
+        // 3. Tính toán và hiển thị kết quả
+        renderGanttChart(currentTime);
+        calculateAndDisplayMetrics(processes);
+    }
+
+    // --- CÁC HÀM HIỂN THỊ UI ---
+
+    const ganttChartEl = document.getElementById('ganttChart');
+    const metricsAreaEl = document.getElementById('metricsArea');
+
+    // Hàm vẽ biểu đồ Gantt
+    function renderGanttChart(totalTime) {
+        ganttChartEl.innerHTML = ''; // Xóa trạng thái chờ
+
+        ganttLog.forEach(log => {
+            const block = document.createElement('div');
+            block.className = `gantt-block ${log.colorClass}`;
+            
+            // Tính chiều rộng tương đối (%)
+            const width = ((log.end - log.start) / totalTime) * 100;
+            block.style.width = `${width}%`;
+            
+            // Nhãn tên P
+            block.innerText = `P${log.pid}`;
+
+            // Nhãn thời gian bắt đầu (chỉ khối đầu tiên)
+            if (log.start === 0 || ganttLog.indexOf(log) === 0) {
+                const startLabel = document.createElement('span');
+                startLabel.className = 'time-label time-start';
+                startLabel.innerText = log.start;
+                block.appendChild(startLabel);
+            }
+
+            // Nhãn thời gian kết thúc
+            const endLabel = document.createElement('span');
+            endLabel.className = 'time-label time-end';
+            endLabel.innerText = log.end;
+            block.appendChild(endLabel);
+
+            ganttChartEl.appendChild(block);
+        });
+    }
+
+    // Hàm tính toán và hiển thị các chỉ số
+    function calculateAndDisplayMetrics(processes) {
+        let totalWaiting = 0;
+        let totalTurnaround = 0;
+
+        processes.forEach(p => {
+            // TAT = Completed - Arrival
+            const turnaround = p.completedTime - p.arrival;
+            // WT = TAT - Burst
+            const waiting = turnaround - p.burst;
+            
+            totalWaiting += waiting;
+            totalTurnaround += turnaround;
+        });
+
+        const avgWaiting = totalWaiting / processes.length;
+        const avgTurnaround = totalTurnaround / processes.length;
+
+        document.getElementById('avgWaitingTime').innerText = avgWaiting.toFixed(2);
+        document.getElementById('avgTurnaroundTime').innerText = avgTurnaround.toFixed(2);
+        
+        metricsAreaEl.style.display = 'grid'; // Hiển thị vùng kết quả
+    }
+
+    // --- EVENT LISTENERS ---
+    document.getElementById('btnRun').addEventListener('click', runSimulation);
+    
+    document.getElementById('btnReset').addEventListener('click', function() {
+        ganttChartEl.innerHTML = "<div style='width:100%; display:flex; align-items:center; justify-content:center; color:#999; font-style:italic;'>Nhấn 'Chạy Giả lập' để xem kết quả</div>";
+        metricsAreaEl.style.display = 'none';
+    });
+
+</script>
+
+</body>
+</html>
